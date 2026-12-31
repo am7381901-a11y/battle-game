@@ -1,0 +1,2304 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>قادة المعركة — لعبة حرب استراتيجية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #0b1018;
+      --bg-panel: #131b27;
+      --bg-card: #1a2434;
+      --bg-card-hover: #223045;
+      --border-subtle: rgba(212, 168, 79, 0.22);
+      --border-strong: rgba(212, 168, 79, 0.55);
+      --gold: #e0b354;
+      --gold-light: #f6d584;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --player: #3b82f6;
+      --player-light: #60a5fa;
+      --player-bg: rgba(59, 130, 246, 0.18);
+      --enemy: #ef4444;
+      --enemy-light: #f87171;
+      --enemy-bg: rgba(239, 68, 68, 0.18);
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --radius: 12px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at top center, #182334 0%, var(--bg-deep) 70%);
+      color: var(--text-main);
+      font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(13, 19, 28, 0.92);
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(8px);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-title {
+      font-family: 'Amiri', 'Cairo', serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      margin: 0;
+      line-height: 1.1;
+      text-shadow: 0 2px 10px rgba(224, 179, 84, 0.25);
+    }
+
+    .turn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--player-bg);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      color: #dbeafe;
+    }
+
+    .turn-pill.enemy-turn {
+      background: var(--enemy-bg);
+      border-color: rgba(248, 113, 113, 0.55);
+      color: #fee2e2;
+      animation: pulseGlow 1.3s infinite ease-in-out;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 rgba(239, 68, 68, 0.1); }
+      50% { box-shadow: 0 0 12px rgba(239, 68, 68, 0.45); }
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.82rem;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-main);
+      padding: 7px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:active { transform: scale(0.96); }
+    .btn:hover:not(:disabled) { background: var(--bg-card-hover); border-color: var(--border-strong); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #b8872d, #dfb356);
+      color: #161107;
+      border-color: #f6d584;
+    }
+    .btn-gold:hover:not(:disabled) {
+      background: linear-gradient(135deg, #c99635, #ecc467);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #b91c1c, #ef4444);
+      border-color: #fca5a5;
+      color: #fff;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #1d4ed8, #3b82f6);
+      border-color: #93c5fd;
+      color: #fff;
+    }
+
+    .btn-sm { padding: 5px 9px; font-size: 0.76rem; }
+
+    /* Main Container */
+    .app-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 8px 10px 24px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 920px) {
+      .app-shell {
+        grid-template-columns: minmax(460px, 540px) 1fr;
+        align-items: start;
+        padding: 14px 16px 32px;
+        gap: 16px;
+      }
+      .board-column { order: 1; }
+      .side-column { order: 2; }
+    }
+
+    /* Commander Dialogue Banner */
+    .commander-bar {
+      background: linear-gradient(135deg, rgba(31, 20, 26, 0.92), rgba(20, 27, 39, 0.95));
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: var(--shadow);
+      margin-bottom: 8px;
+    }
+
+    .commander-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: radial-gradient(circle at 30% 30%, #7f1d1d, #270909);
+      border: 1.5px solid var(--enemy-light);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+    }
+
+    .commander-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .commander-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 2px;
+    }
+
+    .commander-name {
+      font-weight: 800;
+      font-size: 0.84rem;
+      color: #fca5a5;
+    }
+
+    .ai-badge {
+      font-size: 0.68rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--gold-light);
+      border: 1px solid rgba(224, 179, 84, 0.3);
+    }
+
+    .commander-quote {
+      font-size: 0.82rem;
+      color: #e2e8f0;
+      line-height: 1.38;
+    }
+
+    /* Status Bar above board */
+    .kingdom-hud {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .kingdom-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 6px 10px;
+    }
+
+    .kingdom-card.player { border-right: 3px solid var(--player); }
+    .kingdom-card.enemy { border-right: 3px solid var(--enemy); }
+
+    .kingdom-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .hp-track {
+      height: 7px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .hp-fill {
+      height: 100%;
+      transition: width 0.35s ease;
+      border-radius: 999px;
+    }
+    .hp-fill.player { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+    .hp-fill.enemy { background: linear-gradient(90deg, #dc2626, #f87171); }
+
+    /* Board Frame */
+    .board-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      background: #0d141f;
+      padding: 5px;
+      border-radius: 14px;
+      border: 2px solid var(--border-strong);
+      box-shadow: var(--shadow);
+    }
+
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      gap: 2px;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      position: relative;
+    }
+
+    .tile {
+      position: relative;
+      border-radius: 5px;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease, filter 0.15s ease;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .tile:active { transform: scale(0.95); }
+
+    /* Terrains */
+    .terrain-plains {
+      background: linear-gradient(145deg, #2f4d2c, #243d22);
+    }
+    .terrain-forest {
+      background: linear-gradient(145deg, #1b3b28, #11281b);
+    }
+    .terrain-mountain {
+      background: linear-gradient(145deg, #515866, #353b47);
+    }
+    .terrain-river {
+      background: linear-gradient(145deg, #1b567e, #123c5c);
+    }
+    .terrain-castle_ground {
+      background: linear-gradient(145deg, #4b4231, #322b20);
+    }
+
+    .terrain-decor {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(0.95rem, 3vw, 1.35rem);
+      opacity: 0.42;
+      pointer-events: none;
+    }
+    .terrain-mountain .terrain-decor { opacity: 0.65; }
+    .terrain-river .terrain-decor { opacity: 0.52; }
+
+    /* Fog of War */
+    .tile.fog-hidden::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle, rgba(9, 13, 22, 0.86), rgba(6, 9, 16, 0.94));
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .tile.fog-explored::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 12, 20, 0.58);
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    /* Tile Highlights */
+    .tile.selected {
+      box-shadow: inset 0 0 0 2.5px #facc15, 0 0 10px rgba(250, 204, 21, 0.5);
+      z-index: 8;
+    }
+
+    .tile.move-valid::before {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      border-radius: 4px;
+      border: 2px solid rgba(56, 189, 248, 0.88);
+      background: rgba(56, 189, 248, 0.22);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .tile.move-valid::after {
+      content: '';
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(125, 211, 252, 0.9);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .tile.attack-valid::before {
+      content: '';
+      position: absolute;
+      inset: 1px;
+      border-radius: 4px;
+      border: 2px solid #f87171;
+      background: rgba(239, 68, 68, 0.28);
+      z-index: 7;
+      pointer-events: none;
+      animation: targetPulse 1s infinite ease-in-out;
+    }
+
+    .tile.target-primed {
+      box-shadow: inset 0 0 0 3px #fbbf24, 0 0 14px rgba(239, 68, 68, 0.8);
+      z-index: 9;
+    }
+
+    @keyframes targetPulse {
+      0%, 100% { opacity: 0.72; }
+      50% { opacity: 1; }
+    }
+
+    /* Unit / Castle Token */
+    .token {
+      position: relative;
+      z-index: 4;
+      width: 84%;
+      height: 84%;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.55);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .token.player {
+      background: linear-gradient(155deg, #2563eb, #1e3a8a);
+      border: 1.5px solid #93c5fd;
+    }
+
+    .token.enemy {
+      background: linear-gradient(155deg, #dc2626, #7f1d1d);
+      border: 1.5px solid #fca5a5;
+    }
+
+    .token.castle {
+      border-radius: 9px;
+      border-width: 2px;
+      border-color: var(--gold-light);
+    }
+
+    .token.done {
+      opacity: 0.68;
+      filter: saturate(0.75);
+    }
+
+    .token-ready-dot {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 5px #4ade80;
+    }
+
+    .token-icon {
+      font-size: clamp(1rem, 3.6vw, 1.55rem);
+      line-height: 1;
+      filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
+    }
+
+    .token-hp-bar {
+      position: absolute;
+      bottom: 2px;
+      left: 3px;
+      right: 3px;
+      height: 4px;
+      background: rgba(0, 0, 0, 0.65);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .token-hp-fill {
+      height: 100%;
+      background: #4ade80;
+      transition: width 0.25s ease;
+    }
+    .token.enemy .token-hp-fill { background: #fb7185; }
+
+    /* Visual Effects Layer */
+    .fx-layer {
+      position: absolute;
+      inset: 5px;
+      pointer-events: none;
+      z-index: 25;
+      overflow: hidden;
+    }
+
+    .projectile {
+      position: absolute;
+      font-size: 1.3rem;
+      transform: translate(-50%, -50%);
+      transition: left 0.32s cubic-bezier(0.22, 1, 0.36, 1), top 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      filter: drop-shadow(0 0 6px rgba(255, 200, 80, 0.9));
+      z-index: 26;
+    }
+
+    .hit-burst {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      transform: translate(-50%, -50%) scale(0.3);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(254, 240, 138, 0.95) 0%, rgba(239, 68, 68, 0.8) 45%, transparent 72%);
+      animation: burstAnim 0.48s ease-out forwards;
+      z-index: 27;
+    }
+
+    @keyframes burstAnim {
+      0% { transform: translate(-50%, -50%) scale(0.3); opacity: 1; }
+      70% { transform: translate(-50%, -50%) scale(1.35); opacity: 0.9; }
+      100% { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }
+    }
+
+    .float-dmg {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: #fde047;
+      text-shadow: 0 2px 5px #000, 0 0 8px rgba(220, 38, 38, 0.9);
+      white-space: nowrap;
+      animation: floatUp 0.95s ease-out forwards;
+      z-index: 28;
+    }
+
+    .float-dmg.sub {
+      font-size: 0.72rem;
+      color: #93c5fd;
+    }
+
+    @keyframes floatUp {
+      0% { transform: translate(-50%, -40%); opacity: 1; }
+      100% { transform: translate(-50%, -170%); opacity: 0; }
+    }
+
+    .board-shake {
+      animation: shakeAnim 0.3s ease-in-out;
+    }
+
+    @keyframes shakeAnim {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-4px, 2px); }
+      50% { transform: translate(4px, -2px); }
+      75% { transform: translate(-3px, -2px); }
+    }
+
+    /* Inspector & Controls Panel */
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      padding: 11px 13px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel + .panel {
+      margin-top: 10px;
+    }
+
+    .action-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 9px;
+      flex-wrap: wrap;
+    }
+
+    .action-bar .btn {
+      flex: 1;
+      min-height: 42px;
+      font-size: 0.88rem;
+    }
+
+    .inspector-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .inspector-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 0.98rem;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 7px;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 8px;
+      padding: 5px 4px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .stat-val {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .trait-line {
+      margin-top: 7px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      line-height: 1.45;
+      background: rgba(0, 0, 0, 0.22);
+      padding: 6px 8px;
+      border-radius: 8px;
+    }
+
+    .preview-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .log-list {
+      max-height: 185px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-left: 2px;
+    }
+
+    .log-item {
+      font-size: 0.78rem;
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.035);
+      border-right: 3px solid var(--gold);
+      line-height: 1.4;
+    }
+    .log-item.player { border-right-color: var(--player-light); }
+    .log-item.enemy { border-right-color: var(--enemy-light); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 14, 0.82);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 500px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 8px;
+    }
+
+    .modal-title {
+      font-family: 'Amiri', 'Cairo', serif;
+      font-size: 1.45rem;
+      color: var(--gold-light);
+      margin: 0;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: var(--gold-light);
+    }
+
+    .input-field, .select-field {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #0b111a;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.86rem;
+    }
+
+    .diff-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .diff-btn {
+      padding: 10px 6px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      background: var(--bg-card);
+      color: var(--text-main);
+      cursor: pointer;
+      text-align: center;
+      font-family: inherit;
+    }
+
+    .diff-btn.active {
+      border-color: var(--gold);
+      background: rgba(224, 179, 84, 0.16);
+      color: var(--gold-light);
+    }
+
+    .rules-block {
+      background: rgba(255, 255, 255, 0.035);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 0.83rem;
+      line-height: 1.55;
+    }
+
+    .rules-block h4 {
+      margin: 0 0 6px;
+      color: var(--gold-light);
+      font-size: 0.92rem;
+    }
+
+    .endgame-banner {
+      text-align: center;
+      padding: 8px 4px;
+    }
+
+    .endgame-icon {
+      font-size: 3.4rem;
+      margin-bottom: 4px;
+    }
+
+    .endgame-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .tiny-note {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="brand">
+      <h1 class="brand-title">⚔️ قادة المعركة</h1>
+      <span id="turnBadge" class="turn-pill">الدور 1 • دورك</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn btn-sm" id="btnRules">📜 القواعد</button>
+      <button class="btn btn-sm" id="btnAI">✨ Gemini AI</button>
+      <button class="btn btn-sm" id="btnSound">🔊</button>
+      <button class="btn btn-sm btn-gold" id="btnNewGame">🔄 لعبة جديدة</button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <!-- Board Column -->
+    <section class="board-column">
+      <!-- Enemy Commander Dialogue -->
+      <div class="commander-bar">
+        <div class="commander-avatar" id="commanderAvatar">👹</div>
+        <div class="commander-info">
+          <div class="commander-header">
+            <span class="commander-name" id="commanderTitle">الجنرال زاراك — إمبراطورية الرماد</span>
+            <span class="ai-badge" id="aiModeBadge">تكتيكي محلي (متوسط)</span>
+          </div>
+          <div class="commander-quote" id="commanderQuote">«تقدّم يا قائد النور... سنرى إن كانت حصونك تصمد أمام جحافل الرماد!»</div>
+        </div>
+      </div>
+
+      <!-- Castles & Armies HUD -->
+      <div class="kingdom-hud">
+        <div class="kingdom-card player">
+          <div class="kingdom-top">
+            <span>🏰 قلعتك (<span id="pUnitsCount">6</span> وحدات)</span>
+            <span id="pCastleText">220/220</span>
+          </div>
+          <div class="hp-track"><div class="hp-fill player" id="pCastleBar" style="width:100%"></div></div>
+        </div>
+        <div class="kingdom-card enemy">
+          <div class="kingdom-top">
+            <span>🏯 قلعة العدو (<span id="eUnitsCount">6</span> وحدات)</span>
+            <span id="eCastleText">220/220</span>
+          </div>
+          <div class="hp-track"><div class="hp-fill enemy" id="eCastleBar" style="width:100%"></div></div>
+        </div>
+      </div>
+
+      <!-- 8x8 Map -->
+      <div class="board-wrap" id="boardWrap">
+        <div class="board-grid" id="boardGrid"></div>
+        <div class="fx-layer" id="fxLayer"></div>
+      </div>
+
+      <!-- Mobile-first Quick Action Bar -->
+      <div class="action-bar">
+        <button class="btn" id="btnUndo" disabled>↩️ تراجع عن الحركة</button>
+        <button class="btn btn-danger" id="btnAttackConfirm" style="display:none;">⚔️ تنفيذ الهجوم</button>
+        <button class="btn btn-primary" id="btnEndTurn">⏭️ إنهاء الدور (<span id="readyCount">6</span>)</button>
+      </div>
+    </section>
+
+    <!-- Side / Inspector Column -->
+    <section class="side-column">
+      <div class="panel" id="inspectorPanel">
+        <div class="inspector-header">
+          <div class="inspector-title">
+            <span id="inspIcon">🗺️</span>
+            <span id="inspName">ساحة المعركة</span>
+          </div>
+          <span class="ai-badge" id="inspTerrainTag">اضغط على وحدة أو مربع</span>
+        </div>
+        <div id="inspBody">
+          <p class="tiny-note" style="margin:0;">
+            اختر إحدى وحداتك الزرقاء لتحريكها أو الهجوم. تضغط على مربع أزرق للتحرك، وعلى هدف أحمر لمعاينة الضرر وتنفيذ الهجوم.
+          </p>
+        </div>
+        <div id="attackPreviewBox" class="preview-box" style="display:none;"></div>
+      </div>
+
+      <div class="panel">
+        <div class="inspector-header" style="margin-bottom:6px;">
+          <span style="font-weight:800; font-size:0.88rem;">📜 سجل المعركة</span>
+          <span class="tiny-note" id="fogHint">ضباب الحرب مفعّل</span>
+        </div>
+        <div class="log-list" id="battleLog"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Rules Modal -->
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title">📜 قواعد «قادة المعركة»</h2>
+        <button class="btn btn-sm" onclick="closeModal('rulesModal')">✕ إغلاق</button>
+      </div>
+      <div class="rules-block">
+        <h4>🎯 هدف المعركة</h4>
+        دمّر <strong>قلعة العدو (🏯)</strong> أو اقضِ على <strong>جميع وحداته</strong> لتحقيق النصر، مع حماية قلعتك وجيشك.
+      </div>
+      <div class="rules-block">
+        <h4>🗺️ التضاريس على شبكة 8×8</h4>
+        • 🟩 <strong>سهول:</strong> حركة 1 | دفاع عادي.<br>
+        • 🌲 <strong>غابات:</strong> حركة 2 | مكافأة دفاع <strong>+25%</strong>.<br>
+        • ⛰️ <strong>جبال:</strong> حركة 3 | دفاع <strong>+40%</strong> ورؤية +1 (لا يعبرها الفرسان والمنجنيق).<br>
+        • 🌊 <strong>نهر:</strong> حركة 2 | دفاع <strong>-15%</strong> (هدف مكشوف في الماء).
+      </div>
+      <div class="rules-block">
+        <h4>⚔️ الوحدات ونقاط القوة والضعف</h4>
+        • 🛡️ <strong>مشاة:</strong> قوية ضد الفرسان (+30%) وتدخل الجبال، ضعيفة أمام الرماة.<br>
+        • 🏹 <strong>رماة:</strong> مدى 1–3 (ضرر كامل عن بُعد)، قوية ضد المشاة (+25%)، هشة أمام الفرسان.<br>
+        • 🐎 <strong>فرسان:</strong> حركة سريعة (5)، قوية ضد الرماة (+35%) والمنجنيق (+40%)، ضعيفة أمام المشاة.<br>
+        • 🪨 <strong>منجنيق:</strong> مدى 2–4، ضرر حصار هائل ضد القلعة (+60%)، بطيئة وهشة عن قرب.
+      </div>
+      <div class="rules-block">
+        <h4>🌫️ ضباب الحرب</h4>
+        الوحدات والقلعة تكشف محيطها فقط. الوحدات المعادية المختبئة خلف الضباب لا تظهر حتى تقترب منها!
+      </div>
+    </div>
+  </div>
+
+  <!-- New Game Modal -->
+  <div class="modal-backdrop" id="newGameModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title">⚔️ بدء معركة جديدة</h2>
+        <button class="btn btn-sm" onclick="closeModal('newGameModal')">✕</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">اختر مستوى الصعوبة وشخصية القائد الخصم:</label>
+        <div class="diff-grid">
+          <button class="diff-btn" data-diff="easy" onclick="selectNewDiff('easy')">
+            <div style="font-size:1.3rem;">🧌</div>
+            <div style="font-weight:800; font-size:0.85rem;">سهل</div>
+            <div class="tiny-note">راغو المندفع</div>
+          </button>
+          <button class="diff-btn active" data-diff="medium" onclick="selectNewDiff('medium')">
+            <div style="font-size:1.3rem;">👹</div>
+            <div style="font-weight:800; font-size:0.85rem;">متوسط</div>
+            <div class="tiny-note">الجنرال زاراك</div>
+          </button>
+          <button class="diff-btn" data-diff="hard" onclick="selectNewDiff('hard')">
+            <div style="font-size:1.3rem;">👑</div>
+            <div style="font-weight:800; font-size:0.85rem;">صعب</div>
+            <div class="tiny-note">الإمبراطور مالغور</div>
+          </button>
+        </div>
+      </div>
+      <p class="tiny-note" style="margin-bottom:14px;">
+        • <strong>سهل:</strong> العدو بـ 5 وحدات وقرارات متهورة.<br>
+        • <strong>متوسط:</strong> جيشان متكافئان (6 ضد 6) وتكتيك متوازن.<br>
+        • <strong>صعب:</strong> العدو بـ 7 وحدات وتركيز ناري ذكي واستغلال كامل للتضاريس.
+      </p>
+      <button class="btn btn-gold" style="width:100%; padding:11px;" onclick="startNewGameConfirmed()">🚀 ابدأ المعركة الآن</button>
+    </div>
+  </div>
+
+  <!-- Gemini AI Settings Modal -->
+  <div class="modal-backdrop" id="aiModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title">✨ ذكاء Gemini لقائد العدو</h2>
+        <button class="btn btn-sm" onclick="closeModal('aiModal')">✕</button>
+      </div>
+      <p class="tiny-note" style="margin-top:0;">
+        أدخل مفتاح <strong>Google Gemini API</strong> ليتولى Gemini قيادة جيش العدو، قراءة خريطة المعركة، والتعليق بشخصيته على تحركاتك! في حال عدم وجود مفتاح أو حدوث خطأ أو حركة غير قانونية، تنتقل اللعبة تلقائياً إلى <strong>الخطة الاحتياطية التكتيكية</strong>.
+      </p>
+      <div class="form-group">
+        <label class="form-label" for="geminiKeyInput">مفتاح Gemini API (يُحفظ محلياً في متصفحك فقط):</label>
+        <input type="password" id="geminiKeyInput" class="input-field" placeholder="AIzaSy..." dir="ltr" />
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="geminiModelSelect">النموذج:</label>
+        <select id="geminiModelSelect" class="select-field" dir="ltr">
+          <option value="gemini-3.8-flash">gemini-3.8-flash (الأسرع والأحدث)</option>
+          <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+          <option value="gemini-4-hydrogen">gemini-4-hydrogen</option>
+        </select>
+      </div>
+      <div id="aiStatusMsg" class="tiny-note" style="margin-bottom:10px;"></div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-gold" style="flex:1;" onclick="saveAISettings()">💾 حفظ وتفعيل</button>
+        <button class="btn" onclick="clearAISettings()">🗑️ مسح المفتاح</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Defeat Modal -->
+  <div class="modal-backdrop" id="endGameModal">
+    <div class="modal-card">
+      <div class="endgame-banner">
+        <div class="endgame-icon" id="endIcon">🏆</div>
+        <h2 class="modal-title" id="endTitle" style="font-size:1.8rem;">نصرٌ مؤزّر!</h2>
+        <p id="endReason" style="margin:6px 0 8px; font-weight:700; color:#e2e8f0;"></p>
+        <p id="endQuote" class="tiny-note" style="font-style:italic; font-size:0.85rem;"></p>
+        <div class="endgame-stats">
+          <div class="stat-box">
+            <span class="stat-label">الأدوار</span>
+            <span class="stat-val" id="statTurns">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">قتلى العدو</span>
+            <span class="stat-val" id="statKills">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">خسائرك</span>
+            <span class="stat-val" id="statLosses">0</span>
+          </div>
+        </div>
+        <button class="btn btn-gold" style="width:100%; padding:12px; font-size:1rem;" onclick="closeModal('endGameModal'); openModal('newGameModal');">
+          ⚔️ العب معركة جديدة
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================
+       GAME DATA & CONSTANTS
+    ========================================================= */
+    const GRID_SIZE = 8;
+
+    const TERRAINS = {
+      plains:        { id: 'plains',        name: 'سهول',       icon: '',   moveCost: 1, defBonus: 0,     visionBonus: 0, passAll: true,  desc: 'أرض منبسطة، حركة 1، بدون تعديل دفاعي.' },
+      forest:        { id: 'forest',        name: 'غابات',      icon: '🌲', moveCost: 2, defBonus: 0.25,  visionBonus: 0, passAll: true,  desc: 'حركة 2، تمنح +25% دفاعاً إضافياً.' },
+      mountain:      { id: 'mountain',      name: 'جبال',       icon: '⛰️', moveCost: 3, defBonus: 0.40,  visionBonus: 1, passAll: false, desc: 'حركة 3، دفاع +40% ورؤية +1 (للمشاة والرماة فقط).' },
+      river:         { id: 'river',         name: 'نهر',        icon: '🌊', moveCost: 2, defBonus: -0.15, visionBonus: 0, passAll: true,  desc: 'حركة 2، تكشف الوحدة (-15% دفاع في المياه).' },
+      castle_ground: { id: 'castle_ground', name: 'ساحة قلعة',  icon: '🧱', moveCost: 1, defBonus: 0.30,  visionBonus: 0, passAll: true,  desc: 'تحصين القلعة، دفاع +30%.' }
+    };
+
+    const UNIT_TYPES = {
+      infantry: {
+        id: 'infantry', name: 'مشاة', icon: '🛡️',
+        maxHp: 100, atk: 28, minRange: 1, maxRange: 1, move: 3, vision: 3,
+        strongVs: { cavalry: 1.30 },
+        traitText: 'قوة: +30% ضد الفرسان وتتسلق الجبال. ضعف: الرماة والمنجنيق.'
+      },
+      archer: {
+        id: 'archer', name: 'رماة', icon: '🏹',
+        maxHp: 75, atk: 26, minRange: 1, maxRange: 3, move: 3, vision: 4,
+        strongVs: { infantry: 1.25 },
+        traitText: 'قوة: مدى 1–3 (ضرر 65% عن قرب) و+25% ضد المشاة. ضعف: الفرسان.'
+      },
+      cavalry: {
+        id: 'cavalry', name: 'فرسان', icon: '🐎',
+        maxHp: 95, atk: 32, minRange: 1, maxRange: 1, move: 5, vision: 4,
+        strongVs: { archer: 1.35, catapult: 1.40 },
+        traitText: 'قوة: حركة 5، +35% ضد الرماة و+40% ضد المنجنيق. ضعف: المشاة، لا تدخل الجبال.'
+      },
+      catapult: {
+        id: 'catapult', name: 'منجنيق', icon: '🪨',
+        maxHp: 70, atk: 38, minRange: 2, maxRange: 4, move: 2, vision: 3,
+        strongVs: { castle: 1.60, infantry: 1.15 },
+        traitText: 'قوة: مدى 2–4 و+60% ضرر حصار للقلعة. ضعف: بطيئة وهشة أمام الفرسان.'
+      },
+      castle: {
+        id: 'castle', name: 'قلعة', icon: '🏰',
+        maxHp: 220, atk: 20, minRange: 1, maxRange: 1, move: 0, vision: 3,
+        strongVs: {},
+        traitText: 'مقر القيادة. ترد على المهاجم الملاصق بسهام خفيفة. سقوطها يعني الهزيمة!'
+      }
+    };
+
+    const COMMANDERS = {
+      easy: {
+        name: 'راغو المندفع',
+        title: 'راغو المندفع — قبائل الرماد',
+        avatar: '🧌',
+        label: 'سهل',
+        intro: '«هاها! سأسحق أسواركم قبل أن ترفعوا سيوفكم!»'
+      },
+      medium: {
+        name: 'الجنرال زاراك',
+        title: 'الجنرال زاراك — إمبراطورية الرماد',
+        avatar: '👹',
+        label: 'متوسط',
+        intro: '«تقدّم يا قائد النور... سنرى إن كانت حصونك تصمد أمام خططي!»'
+      },
+      hard: {
+        name: 'الإمبراطور مالغور',
+        title: 'الإمبراطور مالغور — سيد الرماد',
+        avatar: '👑',
+        label: 'صعب',
+        intro: '«كل حركة تخطوها محسوبة عندي سلفاً. استعدّ للسقوط!»'
+      }
+    };
+
+    /* =========================================================
+       GAME STATE
+    ========================================================= */
+    let state = {
+      turn: 1,
+      phase: 'player', // 'player' | 'enemy' | 'ended'
+      difficulty: 'medium',
+      pendingDiff: 'medium',
+      board: [], // 8x8 terrain IDs
+      units: [], // all units + castles
+      explored: [], // 8x8 boolean for player fog memory
+      visible: [],  // 8x8 boolean for current player vision
+      selectedUnitId: null,
+      reachableMap: new Map(), // "r,c" -> { cost, path }
+      attackableSet: new Set(), // "r,c"
+      primedTargetPos: null, // [r, c] before confirming attack
+      undoSnapshot: null, // { unitId, prevR, prevC }
+      soundOn: true,
+      stats: { kills: 0, losses: 0 },
+      geminiKey: localStorage.getItem('bc_gemini_key') || '',
+      geminiModel: localStorage.getItem('bc_gemini_model') || 'gemini-3.8-flash'
+    };
+
+    /* =========================================================
+       WEB AUDIO SYNTHESIZER (NO EXTERNAL ASSETS)
+    ========================================================= */
+    let audioCtx = null;
+    function playSound(type) {
+      if (!state.soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'move') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(260, now + 0.08);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.start(now); osc.stop(now + 0.09);
+        } else if (type === 'arrow') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(620, now);
+          osc.frequency.exponentialRampToValueAtTime(240, now + 0.16);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+          osc.start(now); osc.stop(now + 0.17);
+        } else if (type === 'slash') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(90, now + 0.14);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.start(now); osc.stop(now + 0.15);
+        } else if (type === 'boom') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(125, now);
+          osc.frequency.exponentialRampToValueAtTime(36, now + 0.28);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now); osc.stop(now + 0.3);
+        } else if (type === 'win') {
+          [392, 493.88, 587.33, 783.99].forEach((freq, i) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.value = freq;
+            o.connect(g); g.connect(audioCtx.destination);
+            g.gain.setValueAtTime(0.09, now + i * 0.1);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.35);
+            o.start(now + i * 0.1); o.stop(now + i * 0.1 + 0.36);
+          });
+        }
+      } catch (e) {}
+    }
+
+    /* =========================================================
+       MAP GENERATION & CONNECTIVITY
+    ========================================================= */
+    function generateMap() {
+      const board = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill('plains'));
+
+      // Winding river across middle rows (3 and 4) with guaranteed bridges
+      let riverRow = 3;
+      const bridgeCols = new Set([1 + Math.floor(Math.random() * 2), 5 + Math.floor(Math.random() * 2)]);
+      for (let c = 0; c < GRID_SIZE; c++) {
+        if (c > 0 && Math.random() < 0.45) riverRow = riverRow === 3 ? 4 : 3;
+        if (!bridgeCols.has(c)) {
+          board[riverRow][c] = 'river';
+        }
+      }
+
+      // Forests & Mountains in middle and flanks (rows 1..6)
+      for (let r = 1; r <= 6; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (board[r][c] !== 'plains') continue;
+          // Keep central spawn columns safe
+          if ((r <= 1 && c >= 2 && c <= 5) || (r >= 6 && c >= 2 && c <= 5)) continue;
+          const roll = Math.random();
+          if (roll < 0.22) board[r][c] = 'forest';
+          else if (roll < 0.33 && r >= 2 && r <= 5) board[r][c] = 'mountain';
+        }
+      }
+
+      // Castle grounds
+      board[0][4] = 'castle_ground';
+      board[7][3] = 'castle_ground';
+
+      return board;
+    }
+
+    function createInitialUnits(diff) {
+      let idCounter = 1;
+      const mk = (owner, type, r, c) => {
+        const tmpl = UNIT_TYPES[type];
+        return {
+          id: `${owner[0]}${idCounter++}`,
+          owner,
+          type,
+          r, c,
+          hp: tmpl.maxHp,
+          maxHp: tmpl.maxHp,
+          moved: false,
+          acted: false
+        };
+      };
+
+      const units = [
+        // Castles
+        mk('player', 'castle', 7, 3),
+        mk('enemy',  'castle', 0, 4),
+
+        // Player Army (6 units)
+        mk('player', 'infantry', 6, 2),
+        mk('player', 'infantry', 6, 4),
+        mk('player', 'archer',   7, 2),
+        mk('player', 'archer',   7, 5),
+        mk('player', 'cavalry',  6, 5),
+        mk('player', 'catapult', 7, 4),
+      ];
+
+      // Enemy Army by difficulty
+      units.push(
+        mk('enemy', 'infantry', 1, 3),
+        mk('enemy', 'infantry', 1, 5),
+        mk('enemy', 'archer',   0, 2),
+        mk('enemy', 'cavalry',  1, 2),
+        mk('enemy', 'catapult', 0, 3)
+      );
+
+      if (diff === 'medium' || diff === 'hard') {
+        units.push(mk('enemy', 'archer', 0, 5));
+      }
+      if (diff === 'hard') {
+        units.push(mk('enemy', 'cavalry', 1, 6));
+      }
+
+      return units;
+    }
+
+    /* =========================================================
+       CORE RULES, PATHFINDING & COMBAT MATH
+    ========================================================= */
+    function inBounds(r, c) {
+      return r >= 0 && r < GRID_SIZE && c >= 0 && c < GRID_SIZE;
+    }
+
+    function distManhattan(r1, c1, r2, c2) {
+      return Math.abs(r1 - r2) + Math.abs(c1 - c2);
+    }
+
+    function getUnitAt(r, c) {
+      return state.units.find(u => u.hp > 0 && u.r === r && u.c === c) || null;
+    }
+
+    function canEnterTerrain(unitType, terrainId) {
+      const t = TERRAINS[terrainId];
+      if (!t.passAll && (unitType === 'cavalry' || unitType === 'catapult')) return false;
+      return true;
+    }
+
+    function getReachableTiles(unit) {
+      const result = new Map();
+      if (!unit || unit.type === 'castle' || unit.moved || unit.acted) return result;
+      const maxMove = UNIT_TYPES[unit.type].move;
+
+      // Dijkstra for weighted terrain costs
+      const bestCost = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(Infinity));
+      bestCost[unit.r][unit.c] = 0;
+      const queue = [{ r: unit.r, c: unit.c, cost: 0, path: [] }];
+      const dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+
+      while (queue.length > 0) {
+        queue.sort((a, b) => a.cost - b.cost);
+        const cur = queue.shift();
+        if (cur.cost > bestCost[cur.r][cur.c]) continue;
+
+        for (const [dr, dc] of dirs) {
+          const nr = cur.r + dr;
+          const nc = cur.c + dc;
+          if (!inBounds(nr, nc)) continue;
+
+          const terrainId = state.board[nr][nc];
+          if (!canEnterTerrain(unit.type, terrainId)) continue;
+
+          const occupant = getUnitAt(nr, nc);
+          if (occupant && occupant.owner !== unit.owner) continue; // blocked by enemy
+
+          const stepCost = TERRAINS[terrainId].moveCost;
+          const nextCost = cur.cost + stepCost;
+          if (nextCost <= maxMove && nextCost < bestCost[nr][nc]) {
+            bestCost[nr][nc] = nextCost;
+            const nextPath = [...cur.path, [nr, nc]];
+            queue.push({ r: nr, c: nc, cost: nextCost, path: nextPath });
+            if (!occupant) {
+              result.set(`${nr},${nc}`, { cost: nextCost, path: nextPath });
+            }
+          }
+        }
+      }
+      return result;
+    }
+
+    function getAttackableTargets(unit, fromR = unit.r, fromC = unit.c) {
+      const targets = new Set();
+      if (!unit || unit.type === 'castle' || unit.acted) return targets;
+      const tmpl = UNIT_TYPES[unit.type];
+
+      for (const other of state.units) {
+        if (other.hp <= 0 || other.owner === unit.owner) continue;
+        const d = distManhattan(fromR, fromC, other.r, other.c);
+        if (d >= tmpl.minRange && d <= tmpl.maxRange) {
+          targets.add(`${other.r},${other.c}`);
+        }
+      }
+      return targets;
+    }
+
+    function calculateCombatPreview(attacker, defender, atkR = attacker.r, atkC = attacker.c) {
+      const atkTmpl = UNIT_TYPES[attacker.type];
+      const defTerrain = TERRAINS[state.board[defender.r][defender.c]];
+      const d = distManhattan(atkR, atkC, defender.r, defender.c);
+
+      let mult = 1.0;
+      let notes = [];
+
+      if (atkTmpl.strongVs[defender.type]) {
+        mult *= atkTmpl.strongVs[defender.type];
+        notes.push(`تفوق نوع (+${Math.round((atkTmpl.strongVs[defender.type] - 1) * 100)}%)`);
+      }
+      if (attacker.type === 'archer' && d === 1) {
+        mult *= 0.65;
+        notes.push('رمي عن قرب (-35%)');
+      }
+
+      const terrainMult = Math.max(0.45, 1 - defTerrain.defBonus);
+      if (defTerrain.defBonus > 0) notes.push(`دفاع ${defTerrain.name} (-${Math.round(defTerrain.defBonus * 100)}%)`);
+      else if (defTerrain.defBonus < 0) notes.push(`ضعف ${defTerrain.name} (+${Math.round(Math.abs(defTerrain.defBonus) * 100)}%)`);
+
+      const dmg = Math.max(5, Math.round(atkTmpl.atk * mult * terrainMult));
+
+      let counterDmg = 0;
+      const defTmpl = UNIT_TYPES[defender.type];
+      if (d === 1 && defender.hp - dmg > 0 && defTmpl.minRange <= 1) {
+        const atkTerrain = TERRAINS[state.board[atkR][atkC]];
+        const atkTerrainMult = Math.max(0.45, 1 - atkTerrain.defBonus);
+        counterDmg = Math.max(3, Math.round(defTmpl.atk * 0.45 * atkTerrainMult));
+      }
+
+      return { dmg, counterDmg, notes, dist: d };
+    }
+
+    /* =========================================================
+       FOG OF WAR
+    ========================================================= */
+    function computeVisibilityFor(owner) {
+      const vis = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(false));
+      for (const u of state.units) {
+        if (u.hp <= 0 || u.owner !== owner) continue;
+        const baseVis = UNIT_TYPES[u.type].vision;
+        const bonus = TERRAINS[state.board[u.r][u.c]].visionBonus || 0;
+        const rad = baseVis + bonus;
+        for (let r = 0; r < GRID_SIZE; r++) {
+          for (let c = 0; c < GRID_SIZE; c++) {
+            if (distManhattan(u.r, u.c, r, c) <= rad) {
+              vis[r][c] = true;
+            }
+          }
+        }
+      }
+      return vis;
+    }
+
+    function updatePlayerFog() {
+      state.visible = computeVisibilityFor('player');
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          if (state.visible[r][c]) state.explored[r][c] = true;
+        }
+      }
+      // Enemy castle location is always known on explored horizon
+      const ec = state.units.find(u => u.owner === 'enemy' && u.type === 'castle');
+      if (ec) state.explored[ec.r][ec.c] = true;
+    }
+
+    /* =========================================================
+       VISUAL ATTACK EFFECTS
+    ========================================================= */
+    function tileCenterPercent(r, c) {
+      return {
+        x: ((c + 0.5) / GRID_SIZE) * 100,
+        y: ((r + 0.5) / GRID_SIZE) * 100
+      };
+    }
+
+    function spawnDamageFloat(r, c, text, isSub = false) {
+      const fx = document.getElementById('fxLayer');
+      const pos = tileCenterPercent(r, c);
+      const el = document.createElement('div');
+      el.className = 'float-dmg' + (isSub ? ' sub' : '');
+      el.style.left = pos.x + '%';
+      el.style.top = (pos.y - (isSub ? 5 : 0)) + '%';
+      el.textContent = text;
+      fx.appendChild(el);
+      setTimeout(() => el.remove(), 980);
+    }
+
+    async function playAttackFX(attacker, defender, dmg, counterDmg) {
+      const fx = document.getElementById('fxLayer');
+      const from = tileCenterPercent(attacker.r, attacker.c);
+      const to = tileCenterPercent(defender.r, defender.c);
+
+      if (attacker.type === 'archer' || attacker.type === 'catapult') {
+        playSound(attacker.type === 'archer' ? 'arrow' : 'boom');
+        const proj = document.createElement('div');
+        proj.className = 'projectile';
+        proj.textContent = attacker.type === 'archer' ? '🏹' : '☄️';
+        proj.style.left = from.x + '%';
+        proj.style.top = from.y + '%';
+        fx.appendChild(proj);
+        await new Promise(r => requestAnimationFrame(() => {
+          proj.style.left = to.x + '%';
+          proj.style.top = to.y + '%';
+          setTimeout(r, 320);
+        }));
+        proj.remove();
+      } else {
+        playSound('slash');
+      }
+
+      const burst = document.createElement('div');
+      burst.className = 'hit-burst';
+      burst.style.left = to.x + '%';
+      burst.style.top = to.y + '%';
+      fx.appendChild(burst);
+      setTimeout(() => burst.remove(), 500);
+
+      if (attacker.type === 'catapult' || defender.type === 'castle' || dmg >= 35) {
+        const wrap = document.getElementById('boardWrap');
+        wrap.classList.remove('board-shake');
+        void wrap.offsetWidth;
+        wrap.classList.add('board-shake');
+      }
+
+      spawnDamageFloat(defender.r, defender.c, `-${dmg}`);
+      if (counterDmg > 0) {
+        setTimeout(() => spawnDamageFloat(attacker.r, attacker.c, `-${counterDmg} مضاد`, true), 180);
+      }
+    }
+
+    /* =========================================================
+       ACTIONS & GAME FLOW
+    ========================================================= */
+    function addLog(text, side = 'neutral') {
+      const list = document.getElementById('battleLog');
+      const item = document.createElement('div');
+      item.className = `log-item ${side}`;
+      item.innerHTML = text;
+      list.prepend(item);
+    }
+
+    function selectUnit(unitId) {
+      if (state.phase !== 'player') return;
+      state.selectedUnitId = unitId;
+      state.primedTargetPos = null;
+      const unit = state.units.find(u => u.id === unitId);
+
+      if (unit && unit.owner === 'player' && unit.type !== 'castle') {
+        state.reachableMap = getReachableTiles(unit);
+        state.attackableSet = getAttackableTargets(unit);
+      } else {
+        state.reachableMap = new Map();
+        state.attackableSet = new Set();
+      }
+      render();
+    }
+
+    function clearSelection() {
+      state.selectedUnitId = null;
+      state.reachableMap = new Map();
+      state.attackableSet = new Set();
+      state.primedTargetPos = null;
+      render();
+    }
+
+    function moveUnit(unit, toR, toC, recordUndo = false) {
+      if (recordUndo) {
+        state.undoSnapshot = { unitId: unit.id, prevR: unit.r, prevC: unit.c };
+      }
+      unit.r = toR;
+      unit.c = toC;
+      unit.moved = true;
+      playSound('move');
+      updatePlayerFog();
+    }
+
+    async function executeAttack(attacker, defender) {
+      const preview = calculateCombatPreview(attacker, defender);
+      state.undoSnapshot = null; // cannot undo after attacking
+      attacker.acted = true;
+      attacker.moved = true;
+
+      await playAttackFX(attacker, defender, preview.dmg, preview.counterDmg);
+
+      defender.hp = Math.max(0, defender.hp - preview.dmg);
+      if (preview.counterDmg > 0) {
+        attacker.hp = Math.max(0, attacker.hp - preview.counterDmg);
+      }
+
+      const atkName = UNIT_TYPES[attacker.type].name;
+      const defName = UNIT_TYPES[defender.type].name;
+      const sideLabel = attacker.owner === 'player' ? 'player' : 'enemy';
+      let msg = `<strong>${atkName}</strong> هاجمت <strong>${defName}</strong> (-${preview.dmg} صحة)`;
+      if (preview.counterDmg > 0) msg += ` وتلقت -${preview.counterDmg} رداً`;
+      addLog(msg, sideLabel);
+
+      if (defender.hp <= 0) {
+        if (defender.owner === 'enemy' && defender.type !== 'castle') state.stats.kills++;
+        if (defender.owner === 'player' && defender.type !== 'castle') state.stats.losses++;
+        addLog(`💥 تم تدمير <strong>${defName}</strong>!`, sideLabel);
+      }
+      if (attacker.hp <= 0) {
+        if (attacker.owner === 'enemy') state.stats.kills++;
+        else state.stats.losses++;
+        addLog(`💥 سقطت <strong>${atkName}</strong> أثناء الاشتباك!`, defender.owner);
+      }
+
+      updatePlayerFog();
+      clearSelection();
+      checkVictoryOrDefeat();
+    }
+
+    function checkVictoryOrDefeat() {
+      if (state.phase === 'ended') return true;
+      const pCastle = state.units.find(u => u.owner === 'player' && u.type === 'castle');
+      const eCastle = state.units.find(u => u.owner === 'enemy' && u.type === 'castle');
+      const pArmy = state.units.filter(u => u.owner === 'player' && u.type !== 'castle' && u.hp > 0);
+      const eArmy = state.units.filter(u => u.owner === 'enemy' && u.type !== 'castle' && u.hp > 0);
+
+      if (!eCastle || eCastle.hp <= 0) {
+        endMatch(true, 'دمّرت قلعة العدو بالكامل!');
+        return true;
+      }
+      if (eArmy.length === 0) {
+        endMatch(true, 'قضيت على جميع قوات جيش العدو!');
+        return true;
+      }
+      if (!pCastle || pCastle.hp <= 0) {
+        endMatch(false, 'سقطت قلعتك تحت ضربات العدو!');
+        return true;
+      }
+      if (pArmy.length === 0) {
+        endMatch(false, 'فُني جميع جنود جيشك في المعركة!');
+        return true;
+      }
+      return false;
+    }
+
+    function endMatch(playerWon, reason) {
+      state.phase = 'ended';
+      playSound('win');
+      const cmd = COMMANDERS[state.difficulty];
+      document.getElementById('endIcon').textContent = playerWon ? '🏆' : '💀';
+      document.getElementById('endTitle').textContent = playerWon ? 'نصرٌ مؤزّر لمملكة النور!' : 'هزيمة قاسية...';
+      document.getElementById('endReason').textContent = reason;
+      document.getElementById('endQuote').textContent = playerWon
+        ? `${cmd.name}: «تباً لك... لقد تفوقت عليّ هذه المرة، لكن الرماد سيعود!»`
+        : `${cmd.name}: «لم يكن جيشك نداً لعرشي. اطلب جولة ثانية إن كنت تجرؤ!»`;
+      document.getElementById('statTurns').textContent = state.turn;
+      document.getElementById('statKills').textContent = state.stats.kills;
+      document.getElementById('statLosses').textContent = state.stats.losses;
+      render();
+      openModal('endGameModal');
+    }
+
+    async function handleTileTap(r, c) {
+      if (state.phase !== 'player') return;
+
+      const selected = state.units.find(u => u.id === state.selectedUnitId && u.hp > 0);
+      const tappedUnit = getUnitAt(r, c);
+      const key = `${r},${c}`;
+
+      // 1) If an attackable tile was tapped
+      if (selected && state.attackableSet.has(key) && tappedUnit && tappedUnit.owner === 'enemy') {
+        if (state.primedTargetPos && state.primedTargetPos[0] === r && state.primedTargetPos[1] === c) {
+          await executeAttack(selected, tappedUnit);
+        } else {
+          state.primedTargetPos = [r, c];
+          render();
+        }
+        return;
+      }
+
+      // 2) If a valid movement tile was tapped
+      if (selected && state.reachableMap.has(key)) {
+        state.primedTargetPos = null;
+        moveUnit(selected, r, c, true);
+        // Keep unit selected to allow immediate attack from new square
+        state.reachableMap = new Map();
+        state.attackableSet = getAttackableTargets(selected);
+        if (state.attackableSet.size === 0) {
+          selected.acted = true;
+        }
+        render();
+        return;
+      }
+
+      // 3) If tapped a friendly unit
+      if (tappedUnit && tappedUnit.owner === 'player') {
+        if (tappedUnit.type === 'castle') {
+          state.selectedUnitId = tappedUnit.id;
+          state.reachableMap = new Map();
+          state.attackableSet = new Set();
+          state.primedTargetPos = null;
+          render();
+        } else {
+          selectUnit(tappedUnit.id);
+        }
+        return;
+      }
+
+      // 4) Otherwise inspect terrain or visible enemy
+      state.selectedUnitId = null;
+      state.reachableMap = new Map();
+      state.attackableSet = new Set();
+      state.primedTargetPos = null;
+      renderTileInspector(r, c);
+      renderBoard();
+      renderActionBar();
+    }
+
+    function undoLastMove() {
+      if (!state.undoSnapshot || state.phase !== 'player') return;
+      const snap = state.undoSnapshot;
+      const u = state.units.find(x => x.id === snap.unitId);
+      if (!u || u.acted) return;
+      u.r = snap.prevR;
+      u.c = snap.prevC;
+      u.moved = false;
+      state.undoSnapshot = null;
+      updatePlayerFog();
+      selectUnit(u.id);
+    }
+
+    async function endPlayerTurn() {
+      if (state.phase !== 'player') return;
+      state.undoSnapshot = null;
+      clearSelection();
+      state.phase = 'enemy';
+      render();
+      await runEnemyTurn();
+    }
+
+    /* =========================================================
+       ENEMY AI: GEMINI + STRICT VALIDATOR + TACTICAL FALLBACK
+    ========================================================= */
+    function scoreMoveAndAttack(unit, toR, toC, target, diff) {
+      let score = 0;
+      const terrain = TERRAINS[state.board[toR][toC]];
+      const pCastle = state.units.find(u => u.owner === 'player' && u.type === 'castle');
+
+      // Terrain preference
+      score += terrain.defBonus * (diff === 'hard' ? 35 : 20);
+      if (terrain.id === 'river') score -= 8;
+
+      // Advance toward player castle
+      if (pCastle) {
+        const curDist = distManhattan(unit.r, unit.c, pCastle.r, pCastle.c);
+        const newDist = distManhattan(toR, toC, pCastle.r, pCastle.c);
+        score += (curDist - newDist) * (unit.type === 'catapult' ? 6 : 8);
+      }
+
+      // Attack evaluation
+      if (target) {
+        const prev = calculateCombatPreview(unit, target, toR, toC);
+        score += prev.dmg * 1.8 - prev.counterDmg * 0.9;
+        if (target.hp <= prev.dmg) score += (diff === 'hard' ? 90 : 55); // kill bonus
+        if (target.type === 'castle') score += (unit.type === 'catapult' ? 75 : 40);
+      }
+
+      // Safety for ranged units on hard/medium
+      if (diff !== 'easy' && (unit.type === 'archer' || unit.type === 'catapult')) {
+        for (const pu of state.units) {
+          if (pu.hp > 0 && pu.owner === 'player' && pu.type !== 'castle') {
+            const d = distManhattan(toR, toC, pu.r, pu.c);
+            if (d === 1) score -= 24;
+            else if (d === 2 && pu.type === 'cavalry') score -= 18;
+          }
+        }
+      }
+
+      if (diff === 'easy') {
+        score += (Math.random() - 0.5) * 45;
+      } else if (diff === 'medium') {
+        score += (Math.random() - 0.5) * 10;
+      }
+      return score;
+    }
+
+    function computeFallbackActionForUnit(unit, diff) {
+      const candidates = [];
+      const stayKey = `${unit.r},${unit.c}`;
+      const positions = [{ r: unit.r, c: unit.c }];
+      const reach = getReachableTiles(unit);
+      for (const [key] of reach.entries()) {
+        const [rr, cc] = key.split(',').map(Number);
+        positions.push({ r: rr, c: cc });
+      }
+
+      for (const pos of positions) {
+        const targets = getAttackableTargets(unit, pos.r, pos.c);
+        if (targets.size === 0) {
+          candidates.push({
+            moveTo: (pos.r === unit.r && pos.c === unit.c) ? null : [pos.r, pos.c],
+            attackPos: null,
+            score: scoreMoveAndAttack(unit, pos.r, pos.c, null, diff)
+          });
+        } else {
+          for (const tKey of targets) {
+            const [tr, tc] = tKey.split(',').map(Number);
+            const target = getUnitAt(tr, tc);
+            candidates.push({
+              moveTo: (pos.r === unit.r && pos.c === unit.c) ? null : [pos.r, pos.c],
+              attackPos: [tr, tc],
+              score: scoreMoveAndAttack(unit, pos.r, pos.c, target, diff)
+            });
+          }
+        }
+      }
+
+      candidates.sort((a, b) => b.score - a.score);
+      if (diff === 'easy' && candidates.length > 2 && Math.random() < 0.35) {
+        return candidates[Math.floor(Math.random() * Math.min(3, candidates.length))];
+      }
+      return candidates[0] || { moveTo: null, attackPos: null };
+    }
+
+    function buildLocalComment(diff, hadAttack, destroyedSomething) {
+      const cmd = COMMANDERS[diff];
+      if (destroyedSomething) {
+        if (diff === 'easy') return '«أوه! سقطت وحدتك! أنا أقوى مما ظننت!»';
+        if (diff === 'medium') return '«قطعة أخرى تسقط من رقعتك. خططي لا ترحم!»';
+        return '«مجرّد عثرة صغيرة في طريق سقوط مملكتك.»';
+      }
+      if (hadAttack) {
+        if (diff === 'easy') return '«اضربوهم بكل ما لديكم!»';
+        if (diff === 'medium') return '«اقتربت السهام والنيران من حصونك!»';
+        return '«حصارٌ محكم... كل مربع تحت سيطرتي.»';
+      }
+      const idleLines = {
+        easy: '«تقدموا أيها الجنود! أين هم؟»',
+        medium: '«إعادة تموضع... المعركة الحقيقية تبدأ الآن.»',
+        hard: '«كل خطوة أخطوها تضيق الخناق على قلعتك.»'
+      };
+      return idleLines[diff];
+    }
+
+    async function askGeminiCommander() {
+      if (!state.geminiKey) return null;
+
+      const enemyVis = computeVisibilityFor('enemy');
+      const pCastle = state.units.find(u => u.owner === 'player' && u.type === 'castle');
+      const eCastle = state.units.find(u => u.owner === 'enemy' && u.type === 'castle');
+
+      const enemyUnits = state.units
+        .filter(u => u.owner === 'enemy' && u.type !== 'castle' && u.hp > 0)
+        .map(u => {
+          const reach = [...getReachableTiles(u).keys()].slice(0, 14).map(k => k.split(',').map(Number));
+          return {
+            id: u.id, type: u.type, hp: u.hp, pos: [u.r, u.c],
+            legalMovesSample: reach
+          };
+        });
+
+      const visiblePlayers = state.units
+        .filter(u => u.owner === 'player' && u.hp > 0 && (u.type === 'castle' || enemyVis[u.r][u.c]))
+        .map(u => ({ id: u.id, type: u.type, hp: u.hp, pos: [u.r, u.c] }));
+
+      const compactMap = state.board.map(row => row.map(t => t[0]).join('')); // p,f,m,r,c
+
+      const sysInstruction = `أنت تلعب دور قائد العدو في لعبة حرب استراتيجية بالأدوار 8×8 اسمها "قادة المعركة".
+شخصيتك حسب الصعوبة (${state.difficulty}): ${COMMANDERS[state.difficulty].title}.
+أعد JSON فقط يطابق المخطط:
+{
+  "comment": "جملة عربية قصيرة ومعبرة بشخصية القائد عن الوضع الحالي (أقل من 18 كلمة)",
+  "actions": [
+    { "unitId": "e2", "moveTo": [r, c] أو null, "attackPos": [tr, tc] أو null }
+  ]
+}
+ملاحظات حاسمة:
+- اختر moveTo من legalMovesSample للوحدة فقط أو null.
+- إن لم توجد أهداف في المدى، اجعل attackPos = null.
+- مشاة(range1)، رماة(range1-3)، فرسان(range1)، منجنيق(range2-4، قوية ضد القلعة).
+- صفوف 0..7 وأعمدة 0..7. قلعة اللاعب في [${pCastle?.r},${pCastle?.c}].`;
+
+      const userPayload = {
+        turn: state.turn,
+        difficulty: state.difficulty,
+        enemyCastleHp: eCastle?.hp || 0,
+        playerCastleHp: pCastle?.hp || 0,
+        mapLegend: "p=plains,f=forest(+25%def),m=mountain(+40%def,no cav/cat),r=river(-15%def),c=castle",
+        mapRows: compactMap,
+        myUnits: enemyUnits,
+        visiblePlayerUnits: visiblePlayers
+      };
+
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 9000);
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.geminiModel)}:generateContent?key=${encodeURIComponent(state.geminiKey)}`;
+
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sysInstruction }] },
+            contents: [{ role: 'user', parts: [{ text: JSON.stringify(userPayload) }] }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+        clearTimeout(timer);
+
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error('Empty response');
+        const parsed = JSON.parse(rawText);
+        if (!parsed || !Array.isArray(parsed.actions)) throw new Error('Invalid schema');
+        return { ok: true, plan: parsed };
+      } catch (err) {
+        return { ok: false, error: err.message };
+      }
+    }
+
+    async function runEnemyTurn() {
+      const cmd = COMMANDERS[state.difficulty];
+      document.getElementById('commanderQuote').textContent = '⏳ القائد يدرس الخريطة ويصدر أوامره...';
+
+      const enemyUnits = state.units.filter(u => u.owner === 'enemy' && u.type !== 'castle' && u.hp > 0);
+      let geminiResult = null;
+      let usedGemini = false;
+      let fallbackUsedForIllegal = false;
+
+      if (state.geminiKey) {
+        geminiResult = await askGeminiCommander();
+        if (geminiResult && geminiResult.ok) {
+          usedGemini = true;
+        } else if (geminiResult) {
+          addLog(`⚠️ تعذّر اتصال Gemini (${geminiResult.error}) — تم تفعيل الخطة الاحتياطية.`, 'enemy');
+        }
+      }
+
+      const planMap = new Map();
+      if (usedGemini && geminiResult.plan.actions) {
+        for (const act of geminiResult.plan.actions) {
+          if (act && act.unitId) planMap.set(act.unitId, act);
+        }
+      }
+
+      let hadAttack = false;
+      const beforeKills = state.stats.losses;
+
+      for (const unit of enemyUnits) {
+        if (unit.hp <= 0 || state.phase === 'ended') continue;
+
+        let chosenMove = null;
+        let chosenAttack = null;
+        let validPlan = false;
+
+        // Validate Gemini proposal strictly
+        if (usedGemini && planMap.has(unit.id)) {
+          const prop = planMap.get(unit.id);
+          const reach = getReachableTiles(unit);
+          let simR = unit.r, simC = unit.c;
+          let moveLegit = true;
+
+          if (Array.isArray(prop.moveTo) && prop.moveTo.length === 2) {
+            const [mr, mc] = prop.moveTo.map(Number);
+            if (mr === unit.r && mc === unit.c) {
+              chosenMove = null;
+            } else if (reach.has(`${mr},${mc}`)) {
+              chosenMove = [mr, mc];
+              simR = mr; simC = mc;
+            } else {
+              moveLegit = false;
+            }
+          }
+
+          if (moveLegit) {
+            const validTargets = getAttackableTargets(unit, simR, simC);
+            if (Array.isArray(prop.attackPos) && prop.attackPos.length === 2) {
+              const [ar, ac] = prop.attackPos.map(Number);
+              if (validTargets.has(`${ar},${ac}`)) {
+                chosenAttack = [ar, ac];
+                validPlan = true;
+              } else {
+                // Move was valid, pick best attack if any, or reject
+                if (validTargets.size === 0) validPlan = true;
+                else fallbackUsedForIllegal = true;
+              }
+            } else {
+              validPlan = true;
+            }
+          } else {
+            fallbackUsedForIllegal = true;
+          }
+        }
+
+        // Fallback if no Gemini or invalid/missing move
+        if (!validPlan) {
+          const fb = computeFallbackActionForUnit(unit, state.difficulty);
+          chosenMove = fb.moveTo;
+          chosenAttack = fb.attackPos;
+        }
+
+        // Execute Move
+        if (chosenMove) {
+          moveUnit(unit, chosenMove[0], chosenMove[1], false);
+          renderBoard();
+          await new Promise(r => setTimeout(r, 260));
+        }
+
+        // Execute Attack
+        if (chosenAttack) {
+          const target = getUnitAt(chosenAttack[0], chosenAttack[1]);
+          if (target && target.owner === 'player') {
+            hadAttack = true;
+            await executeAttack(unit, target);
+            if (state.phase === 'ended') return;
+            await new Promise(r => setTimeout(r, 260));
+          }
+        }
+
+        unit.moved = true;
+        unit.acted = true;
+      }
+
+      if (fallbackUsedForIllegal) {
+        addLog('🛡️ تم تعديل بعض أوامر العدو غير القانونية بالخطة الاحتياطية.', 'enemy');
+      }
+
+      const destroyedSomething = state.stats.losses > beforeKills;
+      const quote = (usedGemini && geminiResult.plan.comment)
+        ? `«${geminiResult.plan.comment.replace(/[«»]/g, '')}»`
+        : buildLocalComment(state.difficulty, hadAttack, destroyedSomething);
+
+      document.getElementById('commanderQuote').textContent = quote;
+
+      if (checkVictoryOrDefeat()) return;
+
+      // Start next Player Turn
+      state.turn++;
+      state.phase = 'player';
+      for (const u of state.units) {
+        u.moved = false;
+        u.acted = false;
+      }
+      updatePlayerFog();
+      render();
+    }
+
+    /* =========================================================
+       RENDERING
+    ========================================================= */
+    function render() {
+      renderHeaderAndHUD();
+      renderBoard();
+      renderInspectorDefaultOrSelected();
+      renderActionBar();
+    }
+
+    function renderHeaderAndHUD() {
+      const turnBadge = document.getElementById('turnBadge');
+      if (state.phase === 'player') {
+        turnBadge.textContent = `الدور ${state.turn} • دورك`;
+        turnBadge.classList.remove('enemy-turn');
+      } else if (state.phase === 'enemy') {
+        turnBadge.textContent = `الدور ${state.turn} • دور العدو`;
+        turnBadge.classList.add('enemy-turn');
+      } else {
+        turnBadge.textContent = `انتهت المعركة (الدور ${state.turn})`;
+        turnBadge.classList.remove('enemy-turn');
+      }
+
+      const cmd = COMMANDERS[state.difficulty];
+      document.getElementById('commanderAvatar').textContent = cmd.avatar;
+      document.getElementById('commanderTitle').textContent = cmd.title;
+      document.getElementById('aiModeBadge').textContent = state.geminiKey
+        ? `Gemini (${state.geminiModel}) • ${cmd.label}`
+        : `تكتيكي محلي (${cmd.label})`;
+
+      const pCastle = state.units.find(u => u.owner === 'player' && u.type === 'castle');
+      const eCastle = state.units.find(u => u.owner === 'enemy' && u.type === 'castle');
+      const pCount = state.units.filter(u => u.owner === 'player' && u.type !== 'castle' && u.hp > 0).length;
+      const eCount = state.units.filter(u => u.owner === 'enemy' && u.type !== 'castle' && u.hp > 0).length;
+
+      document.getElementById('pUnitsCount').textContent = pCount;
+      document.getElementById('eUnitsCount').textContent = eCount;
+
+      const pHp = pCastle ? Math.max(0, pCastle.hp) : 0;
+      const eHp = eCastle ? Math.max(0, eCastle.hp) : 0;
+      document.getElementById('pCastleText').textContent = `${pHp}/220`;
+      document.getElementById('eCastleText').textContent = `${eHp}/220`;
+      document.getElementById('pCastleBar').style.width = `${(pHp / 220) * 100}%`;
+      document.getElementById('eCastleBar').style.width = `${(eHp / 220) * 100}%`;
+
+      document.getElementById('btnSound').textContent = state.soundOn ? '🔊' : '🔇';
+    }
+
+    function renderBoard() {
+      const grid = document.getElementById('boardGrid');
+      grid.innerHTML = '';
+
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          const tile = document.createElement('div');
+          const terrainId = state.board[r][c];
+          const terrain = TERRAINS[terrainId];
+          const key = `${r},${c}`;
+          const isVis = state.visible[r][c];
+          const isExp = state.explored[r][c];
+
+          tile.className = `tile terrain-${terrainId}`;
+          if (!isVis) {
+            tile.classList.add(isExp ? 'fog-explored' : 'fog-hidden');
+          }
+
+          if (terrain.icon) {
+            const dec = document.createElement('span');
+            dec.className = 'terrain-decor';
+            dec.textContent = terrain.icon;
+            tile.appendChild(dec);
+          }
+
+          const unit = getUnitAt(r, c);
+          const showUnit = unit && (unit.owner === 'player' || isVis || unit.type === 'castle');
+
+          if (unit && unit.id === state.selectedUnitId) tile.classList.add('selected');
+          if (state.reachableMap.has(key)) tile.classList.add('move-valid');
+          if (state.attackableSet.has(key)) tile.classList.add('attack-valid');
+          if (state.primedTargetPos && state.primedTargetPos[0] === r && state.primedTargetPos[1] === c) {
+            tile.classList.add('target-primed');
+          }
+
+          if (showUnit) {
+            const tmpl = UNIT_TYPES[unit.type];
+            const token = document.createElement('div');
+            token.className = `token ${unit.owner}` + (unit.type === 'castle' ? ' castle' : '');
+            if (unit.owner === 'player' && unit.type !== 'castle' && unit.acted) {
+              token.classList.add('done');
+            }
+
+            if (unit.owner === 'player' && unit.type !== 'castle' && !unit.acted && state.phase === 'player') {
+              const dot = document.createElement('span');
+              dot.className = 'token-ready-dot';
+              token.appendChild(dot);
+            }
+
+            const iconEl = document.createElement('span');
+            iconEl.className = 'token-icon';
+            iconEl.textContent = unit.type === 'castle' && unit.owner === 'enemy' ? '🏯' : tmpl.icon;
+            token.appendChild(iconEl);
+
+            const hpWrap = document.createElement('div');
+            hpWrap.className = 'token-hp-bar';
+            const hpFill = document.createElement('div');
+            hpFill.className = 'token-hp-fill';
+            hpFill.style.width = `${Math.max(0, (unit.hp / unit.maxHp) * 100)}%`;
+            hpWrap.appendChild(hpFill);
+            token.appendChild(hpWrap);
+
+            tile.appendChild(token);
+          }
+
+          tile.addEventListener('click', () => handleTileTap(r, c));
+          grid.appendChild(tile);
+        }
+      }
+    }
+
+    function renderInspectorDefaultOrSelected() {
+      const unit = state.units.find(u => u.id === state.selectedUnitId && u.hp > 0);
+      const previewBox = document.getElementById('attackPreviewBox');
+      previewBox.style.display = 'none';
+
+      if (!unit) {
+        document.getElementById('inspIcon').textContent = '🗺️';
+        document.getElementById('inspName').textContent = 'ساحة المعركة';
+        document.getElementById('inspTerrainTag').textContent = 'اختر وحدة للبدء';
+        document.getElementById('inspBody').innerHTML = `
+          <p class="tiny-note" style="margin:0;">
+            اضغط على إحدى وحداتك الزرقاء (النقطة الخضراء تعني أنها جاهزة). تحرّك إلى المربعات الزرقاء ثم هاجم الأهداف الحمراء!
+          </p>`;
+        return;
+      }
+
+      const tmpl = UNIT_TYPES[unit.type];
+      const terrain = TERRAINS[state.board[unit.r][unit.c]];
+      document.getElementById('inspIcon').textContent = tmpl.icon;
+      document.getElementById('inspName').textContent = `${tmpl.name} (${unit.owner === 'player' ? 'قواتك' : 'العدو'})`;
+      document.getElementById('inspTerrainTag').textContent = `تضاريس: ${terrain.name}`;
+
+      document.getElementById('inspBody').innerHTML = `
+        <div class="stat-grid">
+          <div class="stat-box"><span class="stat-label">الصحة</span><span class="stat-val">${unit.hp}/${unit.maxHp}</span></div>
+          <div class="stat-box"><span class="stat-label">الهجوم</span><span class="stat-val">${tmpl.atk}</span></div>
+          <div class="stat-box"><span class="stat-label">المدى</span><span class="stat-val">${tmpl.minRange === tmpl.maxRange ? tmpl.maxRange : tmpl.minRange + '–' + tmpl.maxRange}</span></div>
+          <div class="stat-box"><span class="stat-label">الحركة</span><span class="stat-val">${tmpl.move}</span></div>
+        </div>
+        <div class="trait-line">${tmpl.traitText}<br><strong>تأثير التضاريس:</strong> ${terrain.desc}</div>
+      `;
+
+      if (state.primedTargetPos) {
+        const target = getUnitAt(state.primedTargetPos[0], state.primedTargetPos[1]);
+        if (target) {
+          const prev = calculateCombatPreview(unit, target);
+          const defName = UNIT_TYPES[target.type].name;
+          previewBox.style.display = 'flex';
+          previewBox.innerHTML = `
+            <div style="font-size:0.82rem;">
+              <strong>الهدف:</strong> ${defName} (${target.hp}/${target.maxHp}) •
+              <span style="color:#fde047; font-weight:800;">ضرر متوقع: ${prev.dmg}</span>
+              ${prev.counterDmg > 0 ? `<span style="color:#fca5a5;"> (رد مضاد: -${prev.counterDmg})</span>` : ''}
+              <div class="tiny-note">${prev.notes.join(' • ') || 'اشتباك متوازن'}</div>
+            </div>
+            <div class="tiny-note">اضغط الهدف مرة أخرى أو زر «تنفيذ الهجوم»</div>
+          `;
+        }
+      }
+    }
+
+    function renderTileInspector(r, c) {
+      const terrain = TERRAINS[state.board[r][c]];
+      const unit = getUnitAt(r, c);
+      const isVis = state.visible[r][c];
+      document.getElementById('attackPreviewBox').style.display = 'none';
+
+      if (unit && (isVis || unit.type === 'castle')) {
+        const tmpl = UNIT_TYPES[unit.type];
+        document.getElementById('inspIcon').textContent = unit.type === 'castle' && unit.owner === 'enemy' ? '🏯' : tmpl.icon;
+        document.getElementById('inspName').textContent = `${tmpl.name} (${unit.owner === 'enemy' ? 'عدو' : 'صديق'})`;
+        document.getElementById('inspTerrainTag').textContent = terrain.name;
+        document.getElementById('inspBody').innerHTML = `
+          <div class="stat-grid">
+            <div class="stat-box"><span class="stat-label">الصحة</span><span class="stat-val">${unit.hp}/${unit.maxHp}</span></div>
+            <div class="stat-box"><span class="stat-label">الهجوم</span><span class="stat-val">${tmpl.atk}</span></div>
+            <div class="stat-box"><span class="stat-label">المدى</span><span class="stat-val">${tmpl.minRange === tmpl.maxRange ? tmpl.maxRange : tmpl.minRange + '–' + tmpl.maxRange}</span></div>
+            <div class="stat-box"><span class="stat-label">الحركة</span><span class="stat-val">${tmpl.move}</span></div>
+          </div>
+          <div class="trait-line">${tmpl.traitText}<br><strong>التضاريس:</strong> ${terrain.desc}</div>
+        `;
+      } else if (!state.explored[r][c]) {
+        document.getElementById('inspIcon').textContent = '🌫️';
+        document.getElementById('inspName').textContent = 'منطقة مجهولة';
+        document.getElementById('inspTerrainTag').textContent = 'ضباب الحرب';
+        document.getElementById('inspBody').innerHTML = `<p class="tiny-note" style="margin:0;">أرسل وحداتك لاستكشاف هذه المنطقة وكشف تحركات العدو.</p>`;
+      } else {
+        document.getElementById('inspIcon').textContent = terrain.icon || '🟩';
+        document.getElementById('inspName').textContent = terrain.name;
+        document.getElementById('inspTerrainTag').textContent = `صف ${r + 1}، عمود ${c + 1}`;
+        document.getElementById('inspBody').innerHTML = `<div class="trait-line">${terrain.desc}</div>`;
+      }
+    }
+
+    function renderActionBar() {
+      const readyUnits = state.units.filter(u => u.owner === 'player' && u.type !== 'castle' && u.hp > 0 && !u.acted).length;
+      document.getElementById('readyCount').textContent = readyUnits;
+
+      const btnUndo = document.getElementById('btnUndo');
+      btnUndo.disabled = !(state.phase === 'player' && state.undoSnapshot);
+
+      const btnEnd = document.getElementById('btnEndTurn');
+      btnEnd.disabled = state.phase !== 'player';
+
+      const btnConfirm = document.getElementById('btnAttackConfirm');
+      if (state.phase === 'player' && state.selectedUnitId && state.primedTargetPos) {
+        btnConfirm.style.display = 'inline-flex';
+      } else {
+        btnConfirm.style.display = 'none';
+      }
+    }
+
+    /* =========================================================
+       MODALS, SETTINGS & INITIALIZATION
+    ========================================================= */
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function selectNewDiff(diff) {
+      state.pendingDiff = diff;
+      document.querySelectorAll('.diff-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.diff === diff);
+      });
+    }
+
+    function startNewGameConfirmed() {
+      closeModal('newGameModal');
+      initGame(state.pendingDiff);
+    }
+
+    function saveAISettings() {
+      const key = document.getElementById('geminiKeyInput').value.trim();
+      const model = document.getElementById('geminiModelSelect').value;
+      state.geminiKey = key;
+      state.geminiModel = model;
+      localStorage.setItem('bc_gemini_key', key);
+      localStorage.setItem('bc_gemini_model', model);
+      document.getElementById('aiStatusMsg').textContent = key
+        ? '✅ تم حفظ المفتاح! سيتولى Gemini قيادة العدو في دوره القادم.'
+        : 'ℹ️ لم يُدخل مفتاح، سيعمل الذكاء التكتيكي المحلي.';
+      renderHeaderAndHUD();
+    }
+
+    function clearAISettings() {
+      state.geminiKey = '';
+      localStorage.removeItem('bc_gemini_key');
+      document.getElementById('geminiKeyInput').value = '';
+      document.getElementById('aiStatusMsg').textContent = 'تم مسح المفتاح. يعمل الآن بالذكاء التكتيكي المحلي.';
+      renderHeaderAndHUD();
+    }
+
+    function initGame(diff = 'medium') {
+      state.difficulty = diff;
+      state.pendingDiff = diff;
+      state.turn = 1;
+      state.phase = 'player';
+      state.board = generateMap();
+      state.units = createInitialUnits(diff);
+      state.explored = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(false));
+      state.visible = Array.from({ length: GRID_SIZE }, () => Array(GRID_SIZE).fill(false));
+      state.selectedUnitId = null;
+      state.reachableMap = new Map();
+      state.attackableSet = new Set();
+      state.primedTargetPos = null;
+      state.undoSnapshot = null;
+      state.stats = { kills: 0, losses: 0 };
+
+      document.getElementById('battleLog').innerHTML = '';
+      document.getElementById('commanderQuote').textContent = COMMANDERS[diff].intro;
+      addLog(`⚔️ بدأت معركة جديدة ضد <strong>${COMMANDERS[diff].name}</strong> (${COMMANDERS[diff].label}).`);
+
+      updatePlayerFog();
+      render();
+    }
+
+    /* Event Bindings */
+    document.getElementById('btnRules').addEventListener('click', () => openModal('rulesModal'));
+    document.getElementById('btnNewGame').addEventListener('click', () => {
+      selectNewDiff(state.difficulty);
+      openModal('newGameModal');
+    });
+    document.getElementById('btnAI').addEventListener('click', () => {
+      document.getElementById('geminiKeyInput').value = state.geminiKey;
+      document.getElementById('geminiModelSelect').value = state.geminiModel;
+      document.getElementById('aiStatusMsg').textContent = state.geminiKey
+        ? `مفعّل حالياً باستخدام النموذج ${state.geminiModel}.`
+        : 'يعمل حالياً بالخطة التكتيكية المحلية.';
+      openModal('aiModal');
+    });
+    document.getElementById('btnSound').addEventListener('click', () => {
+      state.soundOn = !state.soundOn;
+      renderHeaderAndHUD();
+    });
+    document.getElementById('btnUndo').addEventListener('click', undoLastMove);
+    document.getElementById('btnEndTurn').addEventListener('click', endPlayerTurn);
+    document.getElementById('btnAttackConfirm').addEventListener('click', async () => {
+      const selected = state.units.find(u => u.id === state.selectedUnitId && u.hp > 0);
+      if (!selected || !state.primedTargetPos) return;
+      const target = getUnitAt(state.primedTargetPos[0], state.primedTargetPos[1]);
+      if (target && target.owner === 'enemy') {
+        await executeAttack(selected, target);
+      }
+    });
+
+    // Close modals when clicking backdrop
+    document.querySelectorAll('.modal-backdrop').forEach(bd => {
+      bd.addEventListener('click', (e) => {
+        if (e.target === bd) bd.classList.remove('open');
+      });
+    });
+
+    // Boot
+    initGame('medium');
+  </script>
+</body>
+</html>
